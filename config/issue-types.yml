@@ -1,0 +1,28 @@
+# Issue types for the whole organization.
+# The sync workflow creates or updates them. It never deletes a type.
+# Allowed colors: gray, blue, green, yellow, orange, red, pink, purple
+
+issue_types:
+  - name: Bug
+    color: red
+    description: "Something is not working as expected"
+
+  - name: Feature
+    color: blue
+    description: "New functionality that does not exist today"
+
+  - name: Enhancement
+    color: green
+    description: "Improvement to something that already exists"
+
+  - name: Task
+    color: yellow
+    description: "Technical work: dependencies, infra, CI/CD, refactoring"
+
+  - name: Epic
+    color: purple
+    description: "Large piece of work split into sub-issues"
+
+  - name: Spike
+    color: gray
+    description: "Time-boxed research to answer a question before deciding"

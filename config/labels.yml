@@ -1,0 +1,126 @@
+# Labels shared by every repository in the organization.
+# The sync workflow creates or updates them in all repos.
+#
+# - name:        always "<emoji> <name>", in English
+# - color:       hex without "#"
+# - description: short, max 100 characters
+# - aliases:     old names. If a repo has one of them, it is RENAMED
+#                (issues and PRs keep the label) instead of creating a new one.
+
+labels:
+  # ── Kind ────────────────────────────────────────────────────────────
+  # Issue types say what an issue is. These labels say the same for PRs
+  # (PRs have no issue type) and feed automatic release notes.
+  - name: "🐛 bug"
+    color: "d73a4a"
+    description: "Something is not working as expected"
+    aliases: ["bug", "type: bug"]
+
+  - name: "🚀 feature"
+    color: "a2eeef"
+    description: "New functionality that does not exist today"
+    aliases: ["feature", "new feature", "type: feature"]
+
+  - name: "✨ enhancement"
+    color: "84b6eb"
+    description: "Improvement to something that already exists"
+    aliases: ["enhancement", "improvement", "type: enhancement"]
+
+  - name: "🛠️ task"
+    color: "c5def5"
+    description: "Technical work: dependencies, infra, CI/CD, refactoring"
+    aliases: ["task", "chore", "maintenance", "tech debt"]
+
+  - name: "🗺️ epic"
+    color: "3e4b9e"
+    description: "Large piece of work split into sub-issues"
+    aliases: ["epic"]
+
+  - name: "🔬 spike"
+    color: "d4c5f9"
+    description: "Time-boxed research to answer a question before deciding"
+    aliases: ["spike", "research", "investigation"]
+
+  - name: "📝 documentation"
+    color: "0075ca"
+    description: "Documentation changes"
+    aliases: ["documentation", "docs"]
+
+  - name: "📦 dependencies"
+    color: "0366d6"
+    description: "Dependency updates"
+    aliases: ["dependencies"]
+
+  - name: "🔒 security"
+    color: "b60205"
+    description: "Security fix or hardening"
+    aliases: ["security"]
+
+  - name: "💥 breaking change"
+    color: "e11d21"
+    description: "Breaks compatibility; needs a major version"
+    aliases: ["breaking change", "breaking-change", "breaking"]
+
+  # ── Status ──────────────────────────────────────────────────────────
+  - name: "🔍 needs triage"
+    color: "fbca04"
+    description: "New issue, not reviewed yet"
+    aliases: ["needs triage", "needs-triage", "triage"]
+
+  - name: "❓ question"
+    color: "f9d0c4"
+    description: "Further information is requested"
+    aliases: ["question", "needs info", "needs-info"]
+
+  - name: "🚧 blocked"
+    color: "b60205"
+    description: "Cannot move forward until something else is done"
+    aliases: ["blocked"]
+
+  - name: "🤖 agent ready"
+    color: "1d76db"
+    description: "Well defined, with acceptance criteria; ready for a coding agent"
+    aliases: ["agent ready", "agent-ready", "copilot"]
+
+  # ── Priority ────────────────────────────────────────────────────────
+  - name: "🔴 priority: high"
+    color: "b60205"
+    description: "Must be done as soon as possible"
+    aliases: ["priority: high", "high priority"]
+
+  - name: "🟡 priority: medium"
+    color: "fbca04"
+    description: "Important, but can wait for the next sprint"
+    aliases: ["priority: medium", "medium priority"]
+
+  - name: "🟢 priority: low"
+    color: "0e8a16"
+    description: "Nice to have"
+    aliases: ["priority: low", "low priority"]
+
+  # ── Resolution ──────────────────────────────────────────────────────
+  - name: "♻️ duplicate"
+    color: "cfd3d7"
+    description: "This issue or PR already exists"
+    aliases: ["duplicate"]
+
+  - name: "🚫 wontfix"
+    color: "ffffff"
+    description: "This will not be worked on"
+    aliases: ["wontfix", "won't fix"]
+
+  - name: "⚠️ invalid"
+    color: "e4e669"
+    description: "This does not seem right"
+    aliases: ["invalid"]
+
+  # ── Contributors ────────────────────────────────────────────────────
+  - name: "🌱 good first issue"
+    color: "7057ff"
+    description: "Good for newcomers"
+    aliases: ["good first issue"]
+
+  - name: "🙋 help wanted"
+    color: "008672"
+    description: "Extra attention is needed"
+    aliases: ["help wanted"]
