@@ -3,7 +3,7 @@
   "target": "branch",
   "enforcement": "active",
   "conditions": {
-    "repository_name": { "include": ["~ALL"], "exclude": [], "protected": false },
+    "repository_name": { "include": ["~ALL"], "exclude": ["aboutf29"], "protected": false },
     "ref_name": { "include": ["~DEFAULT_BRANCH"], "exclude": [] }
   },
   "rules": [
