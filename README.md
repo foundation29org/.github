@@ -66,16 +66,19 @@ Para aplicarlo o actualizarlo: `./scripts/apply-org-rulesets.sh` (con `DRY_RUN=t
 
 El workflow **🤖 AGENTS.md · generate and sync** crea o actualiza un `AGENTS.md` en cada repo activo, sin IA, y lo propone como PR en borrador. Así cualquier agente (GitHub Copilot, Claude Code, Codex, Cursor...), en local o en la nube, sabe cómo compilar el repo y qué flujo de trabajo seguir.
 
-Cada `AGENTS.md` tiene tres tipos de contenido:
+Cada `AGENTS.md` tiene estos tipos de contenido:
 
 | Parte | De dónde sale | Quién la cambia |
 |---|---|---|
 | Título, descripción, lenguaje, topics y rama principal | Configuración del repo en GitHub | El generador |
-| Comandos de instalación, compilación y pruebas | Los jobs del CI que llaman a `shared-workflows` (si no hay CI, los ficheros del repo, marcados como no verificados) | El generador |
+| Comandos de instalación, compilación, pruebas y arranque en local | Los jobs del CI que llaman a `shared-workflows` (si no hay CI, los ficheros del repo, marcados como no verificados) y los scripts de `package.json` | El generador |
+| Configuración local | Los ficheros de ejemplo del repo (`*.sample`, `*.example`, `.env.example`) | El generador |
 | Flujo de trabajo común (issue con plantilla y en el proyecto, rama, PR, checks en verde) y seguridad | `templates/agents-md/common.md` | El generador |
-| Visión general, estructura, cómo arrancarlo, convenciones y pruebas | Secciones `TODO(agent)` | El primer agente o persona que trabaje en el repo |
+| Lo que un agente no puede sacar del código (de dónde salen los secretos, qué servicios tienen que estar en marcha…) | Secciones propias, fuera de los marcadores | El equipo que trabaja en el repo, cuando le haga falta |
 
-Los bloques generados van entre marcadores `<!-- agents-md:begin … -->` y `<!-- agents-md:end … -->`. Al volver a lanzar el workflow solo se sustituyen esos bloques: lo que se haya escrito en las secciones `TODO(agent)` se mantiene. Si ya hay una PR abierta de sincronización, se actualiza en la misma rama sin perder lo que se haya editado en ella. Los repos con un `AGENTS.md` escrito a mano conservan su contenido y solo reciben los bloques de comandos y flujo común al final.
+Los bloques generados van entre marcadores `<!-- agents-md:begin … -->` y `<!-- agents-md:end … -->`. Al volver a lanzar el workflow solo se sustituyen esos bloques: lo que el equipo haya escrito fuera de ellos se mantiene. Las secciones `TODO(agent)` que generaban versiones anteriores se quitan solas si nadie las rellenó; si alguien escribió algo en ellas, se conservan. Si ya hay una PR abierta de sincronización, se actualiza en la misma rama sin perder lo que se haya editado en ella. Los repos con un `AGENTS.md` escrito a mano conservan su contenido y solo reciben los bloques de comandos y flujo común al final.
+
+No hay secciones para que las rellene un agente: lo probamos y los agentes, con razón, evitan tocar ficheros versionados que no forman parte de su tarea. Lo que sí hacen es seguir el flujo de trabajo y usar los comandos.
 
 **Para cambiar las instrucciones de todos los repos**: edita `templates/agents-md/common.md` (o `config/agents-md.yml`), haz merge y lanza el workflow sin dry run. Cada repo recibirá una PR con el bloque actualizado.
 

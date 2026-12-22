@@ -28,7 +28,7 @@ pull_request:
   body: |
     Esta PR crea o actualiza el `AGENTS.md` del repo: las instrucciones que leen los agentes de IA (GitHub Copilot, Claude Code, Codex, Cursor...) antes de trabajar aquí.
 
-    - **Bloques generados** (entre marcadores `agents-md:begin` y `agents-md:end`): descripción del repo, comandos de instalación, compilación y pruebas sacados del workflow de CI, y el flujo de trabajo común de la organización. Se regeneran desde el repo `.github`, así que no hace falta editarlos aquí.
-    - **Secciones `TODO(agent)`**: lo que no se puede saber sin leer el código (puntos de entrada, estructura, convenciones). El primer agente que trabaje en el repo las completará en su PR, o puedes completarlas tú antes de hacer merge.
+    - **Bloques generados** (entre marcadores `agents-md:begin` y `agents-md:end`): descripción del repo, comandos de instalación, compilación, pruebas y arranque sacados del workflow de CI y de `package.json`, los ficheros de configuración de ejemplo, y el flujo de trabajo común de la organización. Se regeneran desde el repo `.github`, así que no hace falta editarlos aquí.
+    - **Fuera de los marcadores**: el equipo del repo puede añadir sus propias secciones con lo que un agente no puede sacar del código (por ejemplo, de dónde salen los secretos para trabajar en local). El sync nunca las toca.
 
     Revisa sobre todo que los comandos sean correctos. Si algo no cuadra, el arreglo va en el workflow de CI o en `templates/agents-md/` del repo `.github`, no en este fichero.
