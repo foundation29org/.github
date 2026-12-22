@@ -11,6 +11,7 @@ Every change follows the same flow, whether a person or an agent makes it, local
 4. **Open a pull request** that links the issue with `Closes #<number>`. Describe what changed and how you verified it. If the change touches the user interface, add before and after screenshots.
 5. **Watch the checks.** Run `gh pr checks --watch`. If a check fails, read the log (`gh run view <run-id> --log-failed`), fix the cause, push again and repeat until every check is green. The work is not done while a check is red.
 6. **Do not merge your own pull request** unless a person asks you to. A person reviews and merges.
+7. **Before you report back, check this file.** If a `TODO(agent)` section asks for something you learned during the task, fill it in, even if the task did not succeed (for example, list what was missing to run the project). Tell the user what you added.
 
 ## Security considerations
 
@@ -23,4 +24,4 @@ Every change follows the same flow, whether a person or an agent makes it, local
 This file has two kinds of content:
 
 - **Blocks between `agents-md:begin` and `agents-md:end` markers** are generated from the repository settings and its CI workflow by [{{generator_repo}}]({{generator_url}}). Do not edit them here: change the CI workflow or the template, and the next sync updates them.
-- **Sections marked `TODO(agent)`** are filled in by whoever works on this repository next. Whenever your work teaches you something a `TODO(agent)` section asks for (for example, you got the project running locally), replace the marker with what you learned before you finish, even if the task did not ask for it. Keep it short and factual, do not invent anything you have not checked in the code, and tell the user that you updated AGENTS.md. If you are working on a pull request, include the change in it.
+- **Sections marked `TODO(agent)`** are filled in by whoever works on this repository next. Whenever your work teaches you something a `TODO(agent)` section asks for (for example, what the project needs to run locally), replace the marker with what you learned before you finish, even if the task did not ask for it. Keep it short and factual, do not invent anything you have not checked in the code, and tell the user that you updated AGENTS.md. If you are working on a pull request, include the change in it.
