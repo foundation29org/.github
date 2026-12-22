@@ -3,6 +3,7 @@ description: "Improve something that already exists"
 title: "[Enhancement]: "
 type: Enhancement
 labels: ["✨ enhancement", "🔍 needs triage"]
+projects: ["foundation29org/1"]
 body:
   - type: markdown
     attributes:

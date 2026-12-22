@@ -3,6 +3,7 @@ description: "Time-boxed research to answer a question before deciding"
 title: "[Spike]: "
 type: Spike
 labels: ["🔬 spike", "🔍 needs triage"]
+projects: ["foundation29org/1"]
 body:
   - type: textarea
     id: question

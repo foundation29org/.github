@@ -3,6 +3,7 @@ description: "Something is not working as expected"
 title: "[Bug]: "
 type: Bug
 labels: ["🐛 bug", "🔍 needs triage"]
+projects: ["foundation29org/1"]
 body:
   - type: textarea
     id: description

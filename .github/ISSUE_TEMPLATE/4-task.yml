@@ -3,6 +3,7 @@ description: "Dependencies, infrastructure, CI/CD, refactoring... Not a bug and 
 title: "[Task]: "
 type: Task
 labels: ["🛠️ task", "🔍 needs triage"]
+projects: ["foundation29org/1"]
 body:
   - type: dropdown
     id: category

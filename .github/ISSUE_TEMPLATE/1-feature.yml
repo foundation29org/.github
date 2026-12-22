@@ -3,6 +3,7 @@ description: "Something that does not exist today"
 title: "[Feature]: "
 type: Feature
 labels: ["🚀 feature", "🔍 needs triage"]
+projects: ["foundation29org/1"]
 body:
   - type: markdown
     attributes:

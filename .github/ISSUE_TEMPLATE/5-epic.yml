@@ -3,6 +3,7 @@ description: "Large piece of work that will be split into sub-issues"
 title: "[Epic]: "
 type: Epic
 labels: ["🗺️ epic"]
+projects: ["foundation29org/1"]
 body:
   - type: markdown
     attributes:
