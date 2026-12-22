@@ -87,3 +87,5 @@ Uso:
 
 Los repos excluidos y el texto de las PRs están en `config/agents-md.yml`.
 
+**En una cuenta personal**: copia `scripts/agents_md.py`, `templates/agents-md/`, `config/agents-md.yml` y el workflow a un repo de tu cuenta, ajusta la configuración (proyecto, exclusiones) y crea el secreto `AGENTS_MD_TOKEN` con un token fine-grained (Contents, Pull requests e Issues en lectura y escritura). Si la cuenta tiene muchos repos, usa `pushed_within_days` (por ejemplo, 365) o `topic` para limitar a cuáles se aplica.
+

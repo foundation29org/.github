@@ -14,6 +14,14 @@ on:
         description: "Only generate the files as an artifact (no PRs)"
         type: boolean
         default: true
+      pushed_within_days:
+        description: "Only repos with a push in the last N days (0 = all). Useful for accounts with many repos"
+        type: number
+        default: 0
+      topic:
+        description: "Only repos with this topic (empty = all)"
+        type: string
+        default: ""
 
 concurrency:
   group: agents-md
@@ -33,8 +41,12 @@ jobs:
       - name: 🐍 Install dependencies
         run: pip install pyyaml
 
+      # Organizations use a GitHub App (vars.SYNC_APP_ID + secrets.SYNC_APP_PRIVATE_KEY).
+      # Personal accounts can use a fine-grained token instead (secrets.AGENTS_MD_TOKEN) with
+      # Contents, Pull requests and Issues: read and write on the repos it should touch.
       - name: 🔑 Get GitHub App token
         id: app-token
+        if: vars.SYNC_APP_ID != ''
         uses: actions/create-github-app-token@v2
         with:
           app-id: ${{ vars.SYNC_APP_ID }}
@@ -46,10 +58,12 @@ jobs:
 
       - name: 🤖 Generate and sync AGENTS.md
         env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
-          ORG: ${{ github.repository_owner }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token || secrets.AGENTS_MD_TOKEN }}
+          OWNER: ${{ github.repository_owner }}
           REPOS: ${{ inputs.repos }}
           DRY_RUN: ${{ inputs.dry_run }}
+          PUSHED_WITHIN_DAYS: ${{ inputs.pushed_within_days }}
+          TOPIC: ${{ inputs.topic }}
           OUT_DIR: out/agents-md
         run: python3 scripts/agents_md.py run
 
