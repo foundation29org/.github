@@ -1,0 +1,62 @@
+name: 🤖 AGENTS.md · generate and sync
+
+# Writes or refreshes AGENTS.md in every repo of the organization through draft pull requests.
+# Only the blocks between "agents-md:begin" and "agents-md:end" markers are managed:
+# TODO(agent) sections and anything people add by hand are kept.
+on:
+  workflow_dispatch:
+    inputs:
+      repos:
+        description: "Comma-separated repos (empty = all active repos)"
+        type: string
+        default: ""
+      dry_run:
+        description: "Only generate the files as an artifact (no PRs)"
+        type: boolean
+        default: true
+
+concurrency:
+  group: agents-md
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  agents-md:
+    name: 🤖 Generate AGENTS.md
+    runs-on: ubuntu-latest
+    steps:
+      - name: 📥 Checkout
+        uses: actions/checkout@v5
+
+      - name: 🐍 Install dependencies
+        run: pip install pyyaml
+
+      - name: 🔑 Get GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.SYNC_APP_ID }}
+          private-key: ${{ secrets.SYNC_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-issues: write
+
+      - name: 🤖 Generate and sync AGENTS.md
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          ORG: ${{ github.repository_owner }}
+          REPOS: ${{ inputs.repos }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          OUT_DIR: out/agents-md
+        run: python3 scripts/agents_md.py run
+
+      - name: 📦 Upload generated files
+        if: always() && inputs.dry_run
+        uses: actions/upload-artifact@v4
+        with:
+          name: agents-md
+          path: out/agents-md
+          if-no-files-found: ignore

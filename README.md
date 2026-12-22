@@ -62,3 +62,28 @@ ORG=<organizacion> GH_TOKEN=$(gh auth token) DRY_RUN=true python3 scripts/sync_o
 
 Para aplicarlo o actualizarlo: `./scripts/apply-org-rulesets.sh` (con `DRY_RUN=true` solo muestra lo que haría). Se ve en *Settings → Repository → Rulesets* de la organización.
 
+## AGENTS.md en todos los repos
+
+El workflow **🤖 AGENTS.md · generate and sync** crea o actualiza un `AGENTS.md` en cada repo activo, sin IA, y lo propone como PR en borrador. Así cualquier agente (GitHub Copilot, Claude Code, Codex, Cursor...), en local o en la nube, sabe cómo compilar el repo y qué flujo de trabajo seguir.
+
+Cada `AGENTS.md` tiene tres tipos de contenido:
+
+| Parte | De dónde sale | Quién la cambia |
+|---|---|---|
+| Título, descripción, lenguaje, topics y rama principal | Configuración del repo en GitHub | El generador |
+| Comandos de instalación, compilación y pruebas | Los jobs del CI que llaman a `shared-workflows` (si no hay CI, los ficheros del repo, marcados como no verificados) | El generador |
+| Flujo de trabajo común (issue con plantilla y en el proyecto, rama, PR, checks en verde) y seguridad | `templates/agents-md/common.md` | El generador |
+| Visión general, estructura, cómo arrancarlo, convenciones y pruebas | Secciones `TODO(agent)` | El primer agente o persona que trabaje en el repo |
+
+Los bloques generados van entre marcadores `<!-- agents-md:begin … -->` y `<!-- agents-md:end … -->`. Al volver a lanzar el workflow solo se sustituyen esos bloques: lo que se haya escrito en las secciones `TODO(agent)` se mantiene. Si ya hay una PR abierta de sincronización, se actualiza en la misma rama sin perder lo que se haya editado en ella. Los repos con un `AGENTS.md` escrito a mano conservan su contenido y solo reciben los bloques de comandos y flujo común al final.
+
+**Para cambiar las instrucciones de todos los repos**: edita `templates/agents-md/common.md` (o `config/agents-md.yml`), haz merge y lanza el workflow sin dry run. Cada repo recibirá una PR con el bloque actualizado.
+
+Uso:
+
+- Prueba: lanza el workflow con `dry_run` marcado (por defecto). Los ficheros generados quedan en el artefacto `agents-md` y el resumen indica qué haría en cada repo.
+- Real: desmarca `dry_run`. Opcionalmente, limita los repos en `repos` (por ejemplo `Dx29_client,sofia-agente,nav29_server`).
+- En local, sobre un repo clonado: `python3 scripts/agents_md.py local ../mi-repo --name mi-repo --description "..."`.
+
+Los repos excluidos y el texto de las PRs están en `config/agents-md.yml`.
+
