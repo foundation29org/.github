@@ -36,7 +36,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: 📥 Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: 🐍 Install dependencies
         run: pip install pyyaml
@@ -47,7 +47,7 @@ jobs:
       - name: 🔑 Get GitHub App token
         id: app-token
         if: vars.SYNC_APP_ID != ''
-        uses: actions/create-github-app-token@v2
+        uses: actions/create-github-app-token@v3
         with:
           app-id: ${{ vars.SYNC_APP_ID }}
           private-key: ${{ secrets.SYNC_APP_PRIVATE_KEY }}
@@ -69,7 +69,7 @@ jobs:
 
       - name: 📦 Upload generated files
         if: always() && inputs.dry_run
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: agents-md
           path: out/agents-md
