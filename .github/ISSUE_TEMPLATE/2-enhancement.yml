@@ -45,6 +45,17 @@ body:
       required: true
 
   - type: textarea
+    id: screenshots
+    attributes:
+      label: "Screenshots: before and after (UI changes only)"
+      description: "Paste a screenshot of how it looks today. Add a mockup of the change if you have one. The PR that closes this issue must include before and after screenshots."
+      placeholder: |
+        Before:
+        After (mockup, optional):
+    validations:
+      required: false
+
+  - type: textarea
     id: context
     attributes:
       label: "Additional context"

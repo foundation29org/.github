@@ -46,9 +46,20 @@ body:
       required: false
 
   - type: textarea
+    id: screenshots
+    attributes:
+      label: "Screenshots: before and after (UI changes only)"
+      description: "Paste a screenshot of where the feature will appear today. Add a mockup if you have one. The PR that closes this issue must include before and after screenshots."
+      placeholder: |
+        Before:
+        After (mockup, optional):
+    validations:
+      required: false
+
+  - type: textarea
     id: context
     attributes:
       label: "Additional context"
-      description: "Links, mockups, screenshots..."
+      description: "Links, related issues, anything else that helps."
     validations:
       required: false
