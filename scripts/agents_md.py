@@ -18,7 +18,8 @@ Usage:
   REPOS=a,b python3 scripts/agents_md.py run    # only some repos
   python3 scripts/agents_md.py local <dir> [--name N] [--description D]   # one local checkout
 
-Environment: ORG, GH_TOKEN (or `gh auth token`), DRY_RUN (default true), REPOS,
+Environment: OWNER (organization or personal account; ORG also works), GH_TOKEN (or `gh auth token`),
+DRY_RUN (default true), REPOS, PUSHED_WITHIN_DAYS and TOPIC (filters for accounts with many repos),
 OUT_DIR (default out/agents-md), CONFIG (default config/agents-md.yml).
 """
 from __future__ import annotations
@@ -186,7 +187,18 @@ def gather(src, cfg: dict) -> Facts:
             uses = str((job or {}).get("uses", ""))
             if shared not in uses.lower():
                 if on_code:
+                    found = own_ci.setdefault(wf, [])
+                    for svc in ((job or {}).get("services") or {}).values():
+                        image = (svc or {}).get("image") if isinstance(svc, dict) else svc
+                        if image and f"service: {image}" not in found:
+                            found.append(f"service: {image}")
                     for step in (job or {}).get("steps") or []:
+                        uses_step = str((step or {}).get("uses", ""))
+                        w = (step or {}).get("with") or {}
+                        for action, key, label in (("actions/setup-node", "node-version", "Node.js"),
+                                                   ("actions/setup-python", "python-version", "Python")):
+                            if uses_step.startswith(action) and w.get(key) and f"runtime: {label} {w[key]}" not in found:
+                                found.append(f"runtime: {label} {w[key]}")
                         run = str((step or {}).get("run", "")).strip()
                         for line in run.splitlines():
                             line = line.strip()
@@ -232,7 +244,8 @@ def gather(src, cfg: dict) -> Facts:
             p.inputs.setdefault("extra-install", ".")
 
     # With the shared CI in place, other workflows (deploys, scans) would only add noise.
-    own_ci = {} if any(p.verified_by for p in projects) else {wf: c[:12] for wf, c in own_ci.items() if c}
+    own_ci = {} if any(p.verified_by for p in projects) else {
+        wf: c[:14] for wf, c in own_ci.items() if any(not x.startswith(("runtime:", "service:")) for x in c)}
     return Facts(src.meta(), projects, workflows, own_ci, src.read("CLAUDE.md"), src.read(FILE))
 
 
@@ -355,7 +368,13 @@ def render_commands(facts: Facts) -> str:
                    "verified.")
     for wf, cmds in facts.own_ci.items():
         out += ["", f"### Commands in `.github/workflows/{wf}`", ""]
-        out += [f"- `{c}`" for c in cmds]
+        for c in cmds:
+            if c.startswith("runtime: "):
+                out.append(f"- Runtime: {c[9:]}")
+            elif c.startswith("service: "):
+                out.append(f"- CI starts a `{c[9:]}` service container for the tests")
+            else:
+                out.append(f"- `{c}`")
     for p in facts.projects:
         title = LABELS[p.kind] + (f" in `{p.workdir}`" if p.workdir != "." else "")
         if not p.verified_by and facts.own_ci:
@@ -367,10 +386,17 @@ def render_commands(facts: Facts) -> str:
             out.append(f"Run the commands from `{p.workdir}`.")
         if p.verified_by or p.workdir != ".":
             out.append("")
-        out += {"angular": npm_lines, "node": npm_lines, "python": python_lines, "docker": docker_lines}[p.kind](p)
+        lines = {"angular": npm_lines, "node": npm_lines, "python": python_lines, "docker": docker_lines}[p.kind](p)
+        if facts.own_ci and not p.verified_by and p.kind in ("angular", "node"):
+            lines = [x for x in lines if x.startswith(("- Node.js version", "- Other npm scripts"))]
+            lines = [x.replace("- Other npm scripts", "- npm scripts") for x in lines]
+        out += lines
     if verified and not any(flag(p.inputs, "run-test", False) or flag(p.inputs, "run-pytest", False)
                             for p in facts.projects if p.verified_by):
         out += ["", "CI does not run automated tests for this repository yet."]
+        if any("test" in p.scripts for p in facts.projects if p.verified_by):
+            out.append("`package.json` has a `test` script, but CI does not run it: it may need a database, network access "
+                       "or secrets. Check what it needs before relying on it.")
     return "\n".join(out)
 
 
@@ -504,18 +530,41 @@ def open_pr(token: str, cfg: dict, repo: dict, content: str, remerge) -> str:
     return pr["html_url"]
 
 
+def list_repos(token: str, owner: str) -> list:
+    """Repos of an organization, or of a personal account when OWNER is a user."""
+    account = gh(token, "GET", f"/users/{owner}")
+    if account.get("type") == "Organization":
+        return paginate(token, f"/orgs/{owner}/repos?type=all")
+    me = gh(token, "GET", "/user", missing_ok=True) or {}
+    if me.get("login", "").lower() == owner.lower():  # private repos too
+        return [r for r in paginate(token, "/user/repos?affiliation=owner") if r["owner"]["login"].lower() == owner.lower()]
+    return paginate(token, f"/users/{owner}/repos?type=owner")
+
+
+def wanted(repo: dict) -> bool:
+    """Optional filters for accounts with many repos: PUSHED_WITHIN_DAYS and TOPIC."""
+    days = int(os.environ.get("PUSHED_WITHIN_DAYS") or 0)
+    if days:
+        import datetime as dt
+        pushed = dt.datetime.fromisoformat((repo.get("pushed_at") or "1970-01-01T00:00:00Z").replace("Z", "+00:00"))
+        if pushed < dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=days):
+            return False
+    topic = (os.environ.get("TOPIC") or "").strip()
+    return not topic or topic in (repo.get("topics") or [])
+
+
 def cmd_run(_args) -> None:
     cfg, common = load_cfg()
-    org = os.environ.get("ORG") or sys.exit("ORG is required")
+    org = os.environ.get("OWNER") or os.environ.get("ORG") or sys.exit("OWNER (organization or user) is required")
     token = os.environ.get("GH_TOKEN") or subprocess.check_output(["gh", "auth", "token"], text=True).strip()
     dry = os.environ.get("DRY_RUN", "true").lower() != "false"
     only = {r.strip() for r in os.environ.get("REPOS", "").split(",") if r.strip()}
     out_dir = Path(os.environ.get("OUT_DIR", "out/agents-md"))
     exclude = set(cfg.get("exclude") or [])
 
-    repos = [r for r in paginate(token, f"/orgs/{org}/repos?type=all")
+    repos = [r for r in list_repos(token, org)
              if not r["archived"] and not r["fork"] and not r.get("disabled") and r["name"] not in exclude
-             and (not only or r["name"] in only) and r.get("size", 1) > 0]
+             and (not only or r["name"] in only) and r.get("size", 1) > 0 and wanted(r)]
     print(f"{'🧪 Dry run' if dry else '🚀 Applying'}: {len(repos)} repos in {org}")
 
     rows, failed = [], 0
