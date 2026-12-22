@@ -1,0 +1,34 @@
+# Settings for scripts/agents_md.py and the "🤖 AGENTS.md" workflow.
+# The generator writes one AGENTS.md per repository. Only the blocks between
+# "agents-md:begin" and "agents-md:end" markers are managed: a new run replaces
+# them and leaves everything else in the file as it is.
+
+# Shared reusable workflows. A caller job that "uses:" one of these is turned
+# into verified setup, build and test commands.
+shared_workflows_repo: foundation29org/shared-workflows
+
+# Text injected into templates/agents-md/common.md.
+template_values:
+  project_name: Sprints Foundation 29
+  project_url: https://github.com/orgs/foundation29org/projects/1
+  generator_repo: foundation29org/.github
+  generator_url: https://github.com/foundation29org/.github
+
+# Repositories the generator never touches (they keep their own AGENTS.md).
+exclude:
+  - .github
+  - dxgpt-certificacion   # documentation repo for non-technical readers, with its own rules
+
+pull_request:
+  branch: chore/agents-md
+  title: "🤖 Add or update AGENTS.md"
+  commit_message: "docs: add or update AGENTS.md"
+  draft: true
+  labels: ["📝 documentation"]
+  body: |
+    Esta PR crea o actualiza el `AGENTS.md` del repo: las instrucciones que leen los agentes de IA (GitHub Copilot, Claude Code, Codex, Cursor...) antes de trabajar aquí.
+
+    - **Bloques generados** (entre marcadores `agents-md:begin` y `agents-md:end`): descripción del repo, comandos de instalación, compilación y pruebas sacados del workflow de CI, y el flujo de trabajo común de la organización. Se regeneran desde el repo `.github`, así que no hace falta editarlos aquí.
+    - **Secciones `TODO(agent)`**: lo que no se puede saber sin leer el código (puntos de entrada, estructura, convenciones). El primer agente que trabaje en el repo las completará en su PR, o puedes completarlas tú antes de hacer merge.
+
+    Revisa sobre todo que los comandos sean correctos. Si algo no cuadra, el arreglo va en el workflow de CI o en `templates/agents-md/` del repo `.github`, no en este fichero.
