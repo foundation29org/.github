@@ -1,0 +1,52 @@
+name: "✨ Enhancement"
+description: "Improve something that already exists"
+title: "[Enhancement]: "
+type: Enhancement
+labels: ["✨ enhancement", "🔍 needs triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this template to **improve something that already exists**.
+        If it does not exist yet, use **🚀 New feature**. If it is broken, use **🐛 Bug**.
+
+  - type: textarea
+    id: current
+    attributes:
+      label: "How it works today"
+      description: "Describe the current behavior. A link or screenshot helps."
+    validations:
+      required: true
+
+  - type: textarea
+    id: change
+    attributes:
+      label: "What should change"
+    validations:
+      required: true
+
+  - type: textarea
+    id: benefit
+    attributes:
+      label: "Why"
+      description: "Who benefits and how?"
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: "Acceptance criteria"
+      description: "How do we know it is done? One line per check."
+      value: |
+        - [ ]
+        - [ ]
+    validations:
+      required: true
+
+  - type: textarea
+    id: context
+    attributes:
+      label: "Additional context"
+    validations:
+      required: false

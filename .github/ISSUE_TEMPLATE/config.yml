@@ -1,0 +1,3 @@
+# No blank issues: everyone uses a template.
+# Note: people with write access or above still see "Blank issue" (Maintainers only).
+blank_issues_enabled: false

@@ -1,0 +1,45 @@
+name: "🛠️ Technical task"
+description: "Dependencies, infrastructure, CI/CD, refactoring... Not a bug and not a feature"
+title: "[Task]: "
+type: Task
+labels: ["🛠️ task", "🔍 needs triage"]
+body:
+  - type: dropdown
+    id: category
+    attributes:
+      label: "Category"
+      options:
+        - Dependencies
+        - Infrastructure
+        - CI/CD
+        - Refactoring
+        - Documentation
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: "What needs to be done"
+    validations:
+      required: true
+
+  - type: textarea
+    id: why
+    attributes:
+      label: "Why"
+      description: "What risk or cost do we avoid by doing it?"
+    validations:
+      required: false
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: "Definition of done"
+      description: "How do we know it is done? One line per check."
+      value: |
+        - [ ]
+        - [ ]
+    validations:
+      required: true

@@ -1,0 +1,44 @@
+name: "🔬 Spike"
+description: "Time-boxed research to answer a question before deciding"
+title: "[Spike]: "
+type: Spike
+labels: ["🔬 spike", "🔍 needs triage"]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: "Question to answer"
+      placeholder: "Which framework do we use for functional tests?"
+    validations:
+      required: true
+
+  - type: textarea
+    id: context
+    attributes:
+      label: "Context"
+      description: "Why do we need to know this now? What depends on it?"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: timebox
+    attributes:
+      label: "Time box"
+      options:
+        - Half a day
+        - 1 day
+        - 2 days
+        - 1 week
+    validations:
+      required: true
+
+  - type: textarea
+    id: outcome
+    attributes:
+      label: "Expected outcome"
+      description: "What do we get at the end?"
+      value: |
+        - [ ] Decision written in this issue
+        - [ ] Follow-up issues created
+    validations:
+      required: true

@@ -1,0 +1,54 @@
+name: "🚀 New feature"
+description: "Something that does not exist today"
+title: "[Feature]: "
+type: Feature
+labels: ["🚀 feature", "🔍 needs triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this template for **new functionality**.
+        If you want to change something that already exists, use **✨ Enhancement**.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: "Problem or need"
+      description: "Who needs this and why? What can they not do today?"
+      placeholder: "As a volunteer, I cannot ... so I have to ..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: "Proposed solution"
+      description: "What should it do? Keep it short; details can come later."
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: "Acceptance criteria"
+      description: "How do we know it is done? One line per check."
+      value: |
+        - [ ]
+        - [ ]
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: "Alternatives considered"
+    validations:
+      required: false
+
+  - type: textarea
+    id: context
+    attributes:
+      label: "Additional context"
+      description: "Links, mockups, screenshots..."
+    validations:
+      required: false

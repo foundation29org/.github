@@ -1,0 +1,69 @@
+name: "🐛 Bug"
+description: "Something is not working as expected"
+title: "[Bug]: "
+type: Bug
+labels: ["🐛 bug", "🔍 needs triage"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: "What happened"
+      description: "A clear description of the problem."
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: "Steps to reproduce"
+      value: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: "Expected behavior"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: environment
+    attributes:
+      label: "Environment"
+      options:
+        - Production
+        - Pre-production
+        - Development
+        - Local
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: "Version or commit"
+      description: "Release, tag or commit where you see it, if you know it."
+      placeholder: "v1.4.0 or a1b2c3d"
+    validations:
+      required: false
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: "Logs or error messages"
+      description: "Paste them here. They are formatted as code automatically."
+      render: shell
+    validations:
+      required: false
+
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: "Screenshots"
+      description: "Drag and drop images here, if they help."
+    validations:
+      required: false

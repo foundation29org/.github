@@ -1,0 +1,51 @@
+name: "🗺️ Epic"
+description: "Large piece of work that will be split into sub-issues"
+title: "[Epic]: "
+type: Epic
+labels: ["🗺️ epic"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        An epic groups several issues. After you create it, add the work items
+        as **sub-issues** (Create sub-issue / Add existing issue). Set the
+        milestone on each sub-issue, not only on the epic.
+
+  - type: textarea
+    id: goal
+    attributes:
+      label: "Goal"
+      description: "What do we want to achieve, and for whom?"
+    validations:
+      required: true
+
+  - type: textarea
+    id: scope
+    attributes:
+      label: "Scope"
+      value: |
+        **In scope**
+        -
+
+        **Out of scope**
+        -
+    validations:
+      required: true
+
+  - type: textarea
+    id: success
+    attributes:
+      label: "Success criteria"
+      description: "How do we know the epic is complete?"
+      value: |
+        - [ ]
+    validations:
+      required: true
+
+  - type: textarea
+    id: breakdown
+    attributes:
+      label: "First breakdown"
+      description: "Rough list of pieces. Each one becomes a sub-issue."
+    validations:
+      required: false
