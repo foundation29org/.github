@@ -416,26 +416,27 @@ TODO_SECTIONS = [
     ("Project overview",
      f"{TODO}: in three to six bullets, explain what this project does, who uses it, and which other repositories, "
      "APIs or Azure services it talks to. Use the README and the code, not guesses. "
-     "Fill this in the first time you need to understand what the project does."),
+     "Fill this in as soon as you learn it, even if your task did not succeed."),
     ("Project structure and entry points",
      f"{TODO}: list the entry points (for example `src/main.ts`, `server.js`, `app.py`), the main folders and what "
      "lives in each, and the files that are most often changed. "
-     "Fill this in the first time you look for where something lives in the code."),
+     "Fill this in as soon as you learn it, even if your task did not succeed."),
     ("Running locally",
      f"{TODO}: explain how to start the project on a developer machine, which environment variables or config "
      "files it needs (names only, never values) and which external services must be reachable. "
-     "Fill this in the first time you get the project running."),
+     "Fill this in as soon as you find out what the project needs to run, even if you could not start it: "
+     "then also list what was missing."),
     ("Code style and conventions",
      f"{TODO}: note the conventions that the code follows and a linter does not enforce: naming, folder layout, "
      "state management, error handling, translations. "
-     "Fill this in the first time you change code here."),
+     "Fill this in as soon as you learn it, even if your task did not succeed."),
     ("Testing instructions",
      f"{TODO}: explain how to add and run tests for a change, and what to check by hand when there are no "
-     "automated tests. Fill this in the first time you add or run a test."),
+     "automated tests. Fill this in as soon as you learn it, even if your task did not succeed."),
 ]
 
 # Placeholders written by earlier versions. An untouched one is replaced by the current text.
-LEGACY_TODOS = ['TODO(agent): in three to six bullets, explain what this project does, who uses it, and which other repositories, APIs or Azure services it talks to. Use the README and the code, not guesses.', 'TODO(agent): list the entry points (for example `src/main.ts`, `server.js`, `app.py`), the main folders and what lives in each, and the files that are most often changed.', 'TODO(agent): explain how to start the project on a developer machine, which environment variables or config files it needs (names only, never values) and which external services must be reachable.', 'TODO(agent): note the conventions that the code follows and a linter does not enforce: naming, folder layout, state management, error handling, translations.', 'TODO(agent): explain how to add and run tests for a change, and what to check by hand when there are no automated tests.']
+LEGACY_TODOS = [['TODO(agent): in three to six bullets, explain what this project does, who uses it, and which other repositories, APIs or Azure services it talks to. Use the README and the code, not guesses.', 'TODO(agent): in three to six bullets, explain what this project does, who uses it, and which other repositories, APIs or Azure services it talks to. Use the README and the code, not guesses. Fill this in the first time you need to understand what the project does.'], ['TODO(agent): list the entry points (for example `src/main.ts`, `server.js`, `app.py`), the main folders and what lives in each, and the files that are most often changed.', 'TODO(agent): list the entry points (for example `src/main.ts`, `server.js`, `app.py`), the main folders and what lives in each, and the files that are most often changed. Fill this in the first time you look for where something lives in the code.'], ['TODO(agent): explain how to start the project on a developer machine, which environment variables or config files it needs (names only, never values) and which external services must be reachable.', 'TODO(agent): explain how to start the project on a developer machine, which environment variables or config files it needs (names only, never values) and which external services must be reachable. Fill this in the first time you get the project running.'], ['TODO(agent): note the conventions that the code follows and a linter does not enforce: naming, folder layout, state management, error handling, translations.', 'TODO(agent): note the conventions that the code follows and a linter does not enforce: naming, folder layout, state management, error handling, translations. Fill this in the first time you change code here.'], ['TODO(agent): explain how to add and run tests for a change, and what to check by hand when there are no automated tests.', 'TODO(agent): explain how to add and run tests for a change, and what to check by hand when there are no automated tests. Fill this in the first time you add or run a test.']]
 
 
 def render_new(facts: Facts, common: str) -> str:
@@ -454,9 +455,10 @@ BLOCK_RE = r"<!-- agents-md:begin {id} -->.*?<!-- agents-md:end {id} -->"
 def merge(existing: str, facts: Facts, common: str) -> str:
     """Replace the managed blocks in an existing file; append the missing ones."""
     text = existing.rstrip() + "\n"
-    for (_, current), old in zip(TODO_SECTIONS, LEGACY_TODOS):
-        if old != current:  # whole lines only: the old text is a prefix of the new one
-            text = re.sub(rf"^{re.escape(old)}$", lambda _m, c=current: c, text, flags=re.M)
+    for (_, current), olds in zip(TODO_SECTIONS, LEGACY_TODOS):
+        for old in olds:  # whole lines only: an old text can be a prefix of the new one
+            if old != current:
+                text = re.sub(rf"^{re.escape(old)}$", lambda _m, c=current: c, text, flags=re.M)
     # The note stays while a TODO(agent) section outside the generated blocks is still open.
     outside = re.sub(r"<!-- agents-md:begin (\w+) -->.*?<!-- agents-md:end \1 -->", "", text, flags=re.S)
     pending = bool(re.search(rf"^{re.escape(TODO)}", outside, re.M))
