@@ -7,11 +7,11 @@ No AI is involved. Each AGENTS.md is built from:
 * the CI workflow: jobs that call the organization's shared reusable workflows become
   verified setup, build and test commands, read from the inputs of each job;
 * a common template with the organization's working agreement (templates/agents-md/common.md);
-* sections marked TODO(agent) for what only someone reading the code can fill in.
+* the sample config files in the repository, to explain how to configure a local run.
 
 Only the blocks between ``<!-- agents-md:begin <id> -->`` and ``<!-- agents-md:end <id> -->``
 are managed. A new run replaces them and keeps everything else in the file, so
-people and agents can fill in the TODO sections without losing their work.
+the team can add its own sections without losing them.
 
 Usage:
   python3 scripts/agents_md.py run              # every repo of $ORG (DRY_RUN=true by default)
@@ -152,12 +152,16 @@ class Facts:
     own_ci: dict  # workflow file -> commands its jobs run (workflows that do not use the shared ones)
     claude_md: str | None
     existing: str | None
+    samples: list[str] = field(default_factory=list)  # sample config files to copy for a local run
 
 
 def norm(*parts: str) -> str:
     kept = [x for x in parts if x and x != "."]
     return posixpath.normpath(posixpath.join(*kept)) if kept else "."
 
+
+SAMPLE_FILE = re.compile(r"(\.sample|\.example|\.template)$|^\.?env\.(example|sample|template)$", re.I)
+START_SCRIPTS = ("dev", "servedev", "serve", "start")  # first one found is how to run it locally
 
 CI_CMD = re.compile(r"^(npm|npx|pnpm|yarn|node|pytest|python3?|ruff|pip3?|uv|poetry|docker|dotnet|go|make|mvn|gradle)\b")
 
@@ -246,7 +250,14 @@ def gather(src, cfg: dict) -> Facts:
     # With the shared CI in place, other workflows (deploys, scans) would only add noise.
     own_ci = {} if any(p.verified_by for p in projects) else {
         wf: c[:14] for wf, c in own_ci.items() if any(not x.startswith(("runtime:", "service:")) for x in c)}
-    return Facts(src.meta(), projects, workflows, own_ci, src.read("CLAUDE.md"), src.read(FILE))
+    samples: list[str] = []
+    for d in dict.fromkeys(["."] + [p.workdir for p in projects if p.kind != "docker"]):
+        for f in sorted(src.list_dir(d)):
+            if SAMPLE_FILE.search(f):
+                path = norm(d, f)
+                if path not in samples:
+                    samples.append(path)
+    return Facts(src.meta(), projects, workflows, own_ci, src.read("CLAUDE.md"), src.read(FILE), samples)
 
 
 # ---------------------------------------------------------------------------
@@ -264,14 +275,7 @@ def flag(inputs: dict, key: str, default: bool) -> bool:
     return v if isinstance(v, bool) else str(v).strip().lower() == "true"
 
 
-PENDING_NOTE = (
-    f"> **This file is not finished.** Sections marked `{TODO}` are waiting for information. "
-    "If your work teaches you something one of them asks for, write it there before you finish, "
-    "even if the task did not ask for it, and tell the user. See \"Keeping this file up to date\" at the end."
-)
-
-
-def render_overview(meta: dict, pending: bool = False) -> str:
+def render_overview(meta: dict) -> str:
     lines = [f"# {meta['name']}", ""]
     if meta["description"]:
         lines += [f"> {meta['description']}", ""]
@@ -283,8 +287,6 @@ def render_overview(meta: dict, pending: bool = False) -> str:
     if meta.get("homepage"):
         facts.append(f"- Deployed at: {meta['homepage']}")
     facts.append(f"- Default branch: `{meta['default_branch']}` (protected: changes only through pull requests)")
-    if pending:
-        facts += ["", PENDING_NOTE]
     return "\n".join(lines + facts)
 
 
@@ -321,6 +323,9 @@ def npm_lines(p: Project) -> list[str]:
         for s in ("lint", "test", "build"):
             if s in p.scripts:
                 out.append(f"- {s.capitalize()}: `npm run {s}`"); used.add(s)
+    start = next((s for s in START_SCRIPTS if s in p.scripts), None)
+    if start:
+        out.append(f"- Start it locally: `{'npm start' if start == 'start' else 'npm run ' + start}`"); used.add(start)
     others = [s for s in p.scripts if s not in used]
     if others:
         out.append("- Other npm scripts: " + ", ".join(f"`{s}`" for s in others[:12]) + (" …" if len(others) > 12 else ""))
@@ -362,10 +367,9 @@ LABELS = {"angular": "Angular app", "node": "Node.js", "python": "Python", "dock
 def render_commands(facts: Facts) -> str:
     out = ["## Setup, build and test commands", ""]
     if not facts.projects and not facts.own_ci:
-        out += [f"{TODO}: this repository has no CI workflow, and no `package.json`, `requirements.txt`, "
-                "`pyproject.toml` or `Dockerfile` at its root. Find out how to install, build and test it, write the "
-                "commands here, and propose a CI workflow in the same pull request."]
-        return "\n".join(out)
+        out += ["This repository has no CI workflow, and no `package.json`, `requirements.txt`, `pyproject.toml` or "
+                "`Dockerfile` at its root. Check the README for how to work with it."]
+        return "\n".join(out + local_setup_lines(facts))
     verified = any(p.verified_by for p in facts.projects)
     if verified:
         out.append("These commands are the ones CI runs on every pull request, so they are known to work in a clean "
@@ -398,7 +402,7 @@ def render_commands(facts: Facts) -> str:
             out.append("")
         lines = {"angular": npm_lines, "node": npm_lines, "python": python_lines, "docker": docker_lines}[p.kind](p)
         if facts.own_ci and not p.verified_by and p.kind in ("angular", "node"):
-            lines = [x for x in lines if x.startswith("- Node.js version")]
+            lines = [x for x in lines if x.startswith(("- Node.js version", "- Start it locally"))]
             scripts = list(p.scripts)
             if scripts:
                 lines.append("- npm scripts: " + ", ".join(f"`{s}`" for s in scripts[:12]) + (" …" if len(scripts) > 12 else ""))
@@ -409,43 +413,36 @@ def render_commands(facts: Facts) -> str:
         if any("test" in p.scripts for p in facts.projects if p.verified_by):
             out.append("`package.json` has a `test` script, but CI does not run it: it may need a database, network access "
                        "or secrets. Check what it needs before relying on it.")
-    return "\n".join(out)
+    return "\n".join(out + local_setup_lines(facts))
 
 
-TODO_SECTIONS = [
-    ("Project overview",
-     f"{TODO}: in three to six bullets, explain what this project does, who uses it, and which other repositories, "
-     "APIs or Azure services it talks to. Use the README and the code, not guesses. "
-     "Fill this in as soon as you learn it, even if your task did not succeed."),
-    ("Project structure and entry points",
-     f"{TODO}: list the entry points (for example `src/main.ts`, `server.js`, `app.py`), the main folders and what "
-     "lives in each, and the files that are most often changed. "
-     "Fill this in as soon as you learn it, even if your task did not succeed."),
-    ("Running locally",
-     f"{TODO}: explain how to start the project on a developer machine, which environment variables or config "
-     "files it needs (names only, never values) and which external services must be reachable. "
-     "Fill this in as soon as you find out what the project needs to run, even if you could not start it: "
-     "then also list what was missing."),
-    ("Code style and conventions",
-     f"{TODO}: note the conventions that the code follows and a linter does not enforce: naming, folder layout, "
-     "state management, error handling, translations. "
-     "Fill this in as soon as you learn it, even if your task did not succeed."),
-    ("Testing instructions",
-     f"{TODO}: explain how to add and run tests for a change, and what to check by hand when there are no "
-     "automated tests. Fill this in as soon as you learn it, even if your task did not succeed."),
-]
+def local_setup_lines(facts: Facts) -> list[str]:
+    if not facts.samples:
+        return []
+    out = ["", "### Local configuration", "",
+           "The real configuration is not in the repository. Create it from these sample files and never commit it:", ""]
+    for f in facts.samples:
+        name = posixpath.basename(f)
+        if name.lower().endswith(".sample"):  # the organization's convention: config.js.sample -> config.js
+            out.append(f"- `{f}` → `{f[:-len('.sample')]}`")
+        elif name.lower().startswith(".env."):
+            out.append(f"- `{f}` → `{posixpath.join(posixpath.dirname(f), '.env')}`")
+        else:
+            out.append(f"- `{f}`: see how the code loads it before you create the real file")
+    out += ["", "The sample files only show which values are needed. Ask the team where the real values come from "
+            "(for example, which Azure Key Vault): do not guess them and do not use production values."]
+    return out
 
-# Placeholders written by earlier versions. An untouched one is replaced by the current text.
-LEGACY_TODOS = [['TODO(agent): in three to six bullets, explain what this project does, who uses it, and which other repositories, APIs or Azure services it talks to. Use the README and the code, not guesses.', 'TODO(agent): in three to six bullets, explain what this project does, who uses it, and which other repositories, APIs or Azure services it talks to. Use the README and the code, not guesses. Fill this in the first time you need to understand what the project does.'], ['TODO(agent): list the entry points (for example `src/main.ts`, `server.js`, `app.py`), the main folders and what lives in each, and the files that are most often changed.', 'TODO(agent): list the entry points (for example `src/main.ts`, `server.js`, `app.py`), the main folders and what lives in each, and the files that are most often changed. Fill this in the first time you look for where something lives in the code.'], ['TODO(agent): explain how to start the project on a developer machine, which environment variables or config files it needs (names only, never values) and which external services must be reachable.', 'TODO(agent): explain how to start the project on a developer machine, which environment variables or config files it needs (names only, never values) and which external services must be reachable. Fill this in the first time you get the project running.'], ['TODO(agent): note the conventions that the code follows and a linter does not enforce: naming, folder layout, state management, error handling, translations.', 'TODO(agent): note the conventions that the code follows and a linter does not enforce: naming, folder layout, state management, error handling, translations. Fill this in the first time you change code here.'], ['TODO(agent): explain how to add and run tests for a change, and what to check by hand when there are no automated tests.', 'TODO(agent): explain how to add and run tests for a change, and what to check by hand when there are no automated tests. Fill this in the first time you add or run a test.']]
+
+# Sections with a TODO(agent) placeholder that earlier versions wrote. Untouched ones are removed;
+# anything a person or an agent wrote in them stays.
+OLD_TODO_SECTIONS = [('Project overview', ['TODO(agent): in three to six bullets, explain what this project does, who uses it, and which other repositories, APIs or Azure services it talks to. Use the README and the code, not guesses.', 'TODO(agent): in three to six bullets, explain what this project does, who uses it, and which other repositories, APIs or Azure services it talks to. Use the README and the code, not guesses. Fill this in the first time you need to understand what the project does.', 'TODO(agent): in three to six bullets, explain what this project does, who uses it, and which other repositories, APIs or Azure services it talks to. Use the README and the code, not guesses. Fill this in as soon as you learn it, even if your task did not succeed.']), ('Project structure and entry points', ['TODO(agent): list the entry points (for example `src/main.ts`, `server.js`, `app.py`), the main folders and what lives in each, and the files that are most often changed.', 'TODO(agent): list the entry points (for example `src/main.ts`, `server.js`, `app.py`), the main folders and what lives in each, and the files that are most often changed. Fill this in the first time you look for where something lives in the code.', 'TODO(agent): list the entry points (for example `src/main.ts`, `server.js`, `app.py`), the main folders and what lives in each, and the files that are most often changed. Fill this in as soon as you learn it, even if your task did not succeed.']), ('Running locally', ['TODO(agent): explain how to start the project on a developer machine, which environment variables or config files it needs (names only, never values) and which external services must be reachable.', 'TODO(agent): explain how to start the project on a developer machine, which environment variables or config files it needs (names only, never values) and which external services must be reachable. Fill this in the first time you get the project running.', 'TODO(agent): explain how to start the project on a developer machine, which environment variables or config files it needs (names only, never values) and which external services must be reachable. Fill this in as soon as you find out what the project needs to run, even if you could not start it: then also list what was missing.']), ('Code style and conventions', ['TODO(agent): note the conventions that the code follows and a linter does not enforce: naming, folder layout, state management, error handling, translations.', 'TODO(agent): note the conventions that the code follows and a linter does not enforce: naming, folder layout, state management, error handling, translations. Fill this in the first time you change code here.', 'TODO(agent): note the conventions that the code follows and a linter does not enforce: naming, folder layout, state management, error handling, translations. Fill this in as soon as you learn it, even if your task did not succeed.']), ('Testing instructions', ['TODO(agent): explain how to add and run tests for a change, and what to check by hand when there are no automated tests.', 'TODO(agent): explain how to add and run tests for a change, and what to check by hand when there are no automated tests. Fill this in the first time you add or run a test.', 'TODO(agent): explain how to add and run tests for a change, and what to check by hand when there are no automated tests. Fill this in as soon as you learn it, even if your task did not succeed.'])]
 
 
 def render_new(facts: Facts, common: str) -> str:
-    parts = [block("overview", render_overview(facts.meta, pending=True))]
-    parts.append(f"## {TODO_SECTIONS[0][0]}\n\n{TODO_SECTIONS[0][1]}")
-    parts.append(block("commands", render_commands(facts)))
-    for title, text in TODO_SECTIONS[1:]:
-        parts.append(f"## {title}\n\n{text}")
-    parts.append(block("common", common))
+    parts = [block("overview", render_overview(facts.meta)),
+             block("commands", render_commands(facts)),
+             block("common", common)]
     return "\n\n".join(parts) + "\n"
 
 
@@ -455,14 +452,10 @@ BLOCK_RE = r"<!-- agents-md:begin {id} -->.*?<!-- agents-md:end {id} -->"
 def merge(existing: str, facts: Facts, common: str) -> str:
     """Replace the managed blocks in an existing file; append the missing ones."""
     text = existing.rstrip() + "\n"
-    for (_, current), olds in zip(TODO_SECTIONS, LEGACY_TODOS):
-        for old in olds:  # whole lines only: an old text can be a prefix of the new one
-            if old != current:
-                text = re.sub(rf"^{re.escape(old)}$", lambda _m, c=current: c, text, flags=re.M)
-    # The note stays while a TODO(agent) section outside the generated blocks is still open.
-    outside = re.sub(r"<!-- agents-md:begin (\w+) -->.*?<!-- agents-md:end \1 -->", "", text, flags=re.S)
-    pending = bool(re.search(rf"^{re.escape(TODO)}", outside, re.M))
-    blocks = {"overview": render_overview(facts.meta, pending), "commands": render_commands(facts), "common": common}
+    for title, texts in OLD_TODO_SECTIONS:
+        for t in texts:
+            text = re.sub(rf"^## {re.escape(title)}\n\n{re.escape(t)}\n+", "", text, flags=re.M)
+    blocks = {"overview": render_overview(facts.meta), "commands": render_commands(facts), "common": common}
     has_markers = "<!-- agents-md:begin" in existing
     for bid, body in blocks.items():
         pattern = re.compile(BLOCK_RE.format(id=bid), re.S)
