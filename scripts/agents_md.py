@@ -388,8 +388,10 @@ def render_commands(facts: Facts) -> str:
             out.append("")
         lines = {"angular": npm_lines, "node": npm_lines, "python": python_lines, "docker": docker_lines}[p.kind](p)
         if facts.own_ci and not p.verified_by and p.kind in ("angular", "node"):
-            lines = [x for x in lines if x.startswith(("- Node.js version", "- Other npm scripts"))]
-            lines = [x.replace("- Other npm scripts", "- npm scripts") for x in lines]
+            lines = [x for x in lines if x.startswith("- Node.js version")]
+            scripts = list(p.scripts)
+            if scripts:
+                lines.append("- npm scripts: " + ", ".join(f"`{s}`" for s in scripts[:12]) + (" …" if len(scripts) > 12 else ""))
         out += lines
     if verified and not any(flag(p.inputs, "run-test", False) or flag(p.inputs, "run-pytest", False)
                             for p in facts.projects if p.verified_by):
