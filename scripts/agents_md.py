@@ -255,7 +255,8 @@ def gather(src, cfg: dict) -> Facts:
 
 
 def block(block_id: str, body: str) -> str:
-    return f"<!-- agents-md:begin {block_id} -->\n{body.strip()}\n<!-- agents-md:end {block_id} -->"
+    # Blank lines around the body keep the file valid for Prettier and markdownlint.
+    return f"<!-- agents-md:begin {block_id} -->\n\n{body.strip()}\n\n<!-- agents-md:end {block_id} -->"
 
 
 def flag(inputs: dict, key: str, default: bool) -> bool:
